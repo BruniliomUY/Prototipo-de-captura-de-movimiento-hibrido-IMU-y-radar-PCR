@@ -1,3 +1,8 @@
+# Conexion a raspberry pi 3 por pi.connect
+# En la terminal:
+# "sudo pigpiod"
+# "python3 servo.py"
+
 import time
 from gpiozero import Servo
 from gpiozero.pins.pigpio import PiGPIOFactory
