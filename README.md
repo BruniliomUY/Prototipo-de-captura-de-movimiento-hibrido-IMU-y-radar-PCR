@@ -86,7 +86,7 @@ Para realizar distintas pruebas de manera repetitiva y poder comparar resultados
 <!-- VERIFICAR: en los gráficos del póster se ven unas 9 oscilaciones en 20 s (cerca de 0,45 Hz). Confirmar si "2 a 3 Hz" es una frecuencia o si en realidad es un período de 2 a 3 s. -->
 
 <p align="center">
-  <img src="docs/Pendulo-Motorizado.gif" alt="Péndulo motorizado en movimiento" width="400">
+  <img src="docs/img/Pendulo-Motorizado.gif" alt="Péndulo motorizado en movimiento" width="400">
 </p>
 
 *Figura 6. Péndulo motorizado en funcionamiento.*
