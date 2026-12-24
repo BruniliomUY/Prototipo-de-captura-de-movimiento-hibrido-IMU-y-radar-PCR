@@ -1,4 +1,4 @@
-# Conexion a raspberry pi 3 por pi.connect
+# Conexión a Raspberry Pi 3 por pi.connect
 # En la terminal:
 # "sudo pigpiod"
 # "python3 servo.py"
@@ -15,7 +15,7 @@ factory = PiGPIOFactory()
 servo = Servo(PIN_SERVO, min_pulse_width=PIN_FACTORY_MIN, max_pulse_width=PIN_FACTORY_MAX, pin_factory=factory)
 
 AMPLITUD = 0.5
-PERIODO_SEGUNDOS = 4.0   # duracion de un ciclo completo (ida y vuelta)
+PERIODO_SEGUNDOS = 4.0   # duración de un ciclo completo (ida y vuelta)
 
 def posicion_suave(t, periodo, amplitud):
     fase = (t % periodo) / periodo  # 0 a 1
@@ -29,7 +29,7 @@ def posicion_suave(t, periodo, amplitud):
         return amplitud * (1 - 2 * suavizado)
 
 try:
-    print("Pendulo con curva suavizada (sin picos de velocidad). Ctrl+C para parar.")
+    print("Péndulo con curva suavizada (sin picos de velocidad). Ctrl+C para parar.")
     servo.value = 0
     time.sleep(1)
     # Adelanta un cuarto de periodo: en fase 0.25 la curva pasa por el centro
