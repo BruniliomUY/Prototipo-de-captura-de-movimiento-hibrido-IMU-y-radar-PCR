@@ -91,7 +91,7 @@ Para realizar distintas pruebas de manera repetitiva y poder comparar resultados
 
 *Figura 6. Péndulo motorizado en funcionamiento.*
 
-Incorporamos un reflector de aluminio en forma de arco para proporcionar una superficie de reflexión al radar. Registramos las mediciones de distancia del radar PCR y del sensor de ultrasonido y, de forma sincrónica, utilizamos un sistema de marcadores ArUco y cámaras para registrar el movimiento del péndulo, (como se explica en la session ### Sistema de trackeo con marcadores ArUcos).
+Incorporamos un reflector de aluminio en forma de arco para proporcionar una superficie de reflexión al radar. Registramos las mediciones de distancia del radar PCR y del sensor de ultrasonido y, de forma sincrónica, utilizamos un sistema de marcadores ArUco y cámaras para registrar el movimiento del péndulo (como se explica en la sección ### Sistema de trackeo con marcadores ArUcos).
 
 ## Pruebas y trabajo adicional
 
@@ -124,7 +124,7 @@ Por las características del radar y del experimento propuesto (péndulo motoriz
   <img src="docs/img/Setup_de_toma_de_datos.png" alt="Setup de toma de datos" width="600">
 </p>
 
-Para la caracterizacion y comparacion de los dispositivos se opto por utiliar un sistema de 2 camaras (OBSBOT Meet SE (1080p/100FPS)) y ArUcos. En conjunto dse utilizo OBS con el plugiun (Source Record 0.5.0) para descargar todo el contenido al mismo tiempo de forma individual, devido a las limitantes de CPU observadas se gravao a 80FPS 1080p. Luego es procesado 
+Para la caracterización y comparación de los dispositivos se optó por utilizar un sistema de 2 cámaras (OBSBOT Meet SE (1080p/100FPS)) y ArUcos. En conjunto se utilizó OBS con el plugin (Source Record 0.5.0) para descargar todo el contenido al mismo tiempo de forma individual; debido a las limitantes de CPU observadas, se grabó a 80FPS 1080p. Luego es procesado 
 
 ## Resultados
 
