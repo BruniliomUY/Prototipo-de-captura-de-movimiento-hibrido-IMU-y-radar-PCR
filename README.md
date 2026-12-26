@@ -4,6 +4,12 @@ Prueba de concepto de un sistema de dispositivos móviles que captura datos de m
 
 **Universidad Católica del Uruguay, 2026**
 
+## Abstract
+
+This project presents a proof of concept of a portable system that captures motion and distance using inertial measurement units (IMU, BNO08x) and a pulsed coherent radar (PCR, Acconeer A121). It builds on a previous prototype based on ultrasonic sensors (Imbert et al., in press) and evaluates whether PCR can be a better alternative for measuring distance in motion.
+
+The system consists of two devices: a master, with the radar and an IMU, and a slave, with a reflector and an IMU, which communicate over Wi-Fi. We tested both sensors on a motorized pendulum with an angular range of ±36° and tracked its motion with two cameras and ArUco markers. Relative to a fitted geometric model, the radar, after signal processing, showed an RMS error of 3.84 mm and a median absolute error of 1.82 mm, compared with 3.29 mm and 1.89 mm for the ultrasonic sensor. These values describe the fit to the model and not absolute accuracy. The results show the potential of PCR for this application, but they do not demonstrate an improvement over ultrasound.
+
 <p align="center">
   <img src="docs/img/Prototipo_master_slave.jpeg" alt="Vista frontal de la carcasa del prototipo (master y slave)" width="450">
   <br>
@@ -220,8 +226,8 @@ Por las características del radar y del experimento, surgió la duda de si la m
 El siguiente póster resume el desarrollo del prototipo y los resultados obtenidos.
 
 <p align="center">
-  <a href="docs/img/Poster_academico.jpg">
-    <img src="docs/img/Poster_academico.jpg" alt="Póster académico del prototipo de captura de movimiento mediante IMU y radar de pulso coherente" width="600">
+  <a href="docs/img/Poster_academico.jpeg">
+    <img src="docs/img/Poster_academico.jpeg" alt="Póster académico del prototipo de captura de movimiento mediante IMU y radar de pulso coherente" width="600">
   </a>
   <br>
   <em>Figura 12. Póster académico del proyecto.</em>
