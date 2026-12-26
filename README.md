@@ -1,145 +1,207 @@
 # Prototipo de captura de movimiento híbrido IMU y radar PCR
 
-Prueba de concepto de un sistema de dispositivos móviles para la captura de datos de movimiento y distancia a partir de una IMU (BNO08x) y un radar de pulso coherente (PCR): el módulo Acconeer XM125, que contiene el sensor A121.
+Prueba de concepto de un sistema de dispositivos móviles que captura datos de movimiento y distancia a partir de una IMU (BNO08x) y un radar de pulso coherente (PCR): el módulo Acconeer XM125, que contiene el sensor A121.
 
-Universidad Católica del Uruguay, 2026.
+**Universidad Católica del Uruguay, 2026**
+
+<p align="center">
+  <img src="docs/img/Prototipo_master_slave.jpeg" alt="Vista frontal de la carcasa del prototipo (master y slave)" width="450">
+  <br>
+  <em>Figura 1. Vista frontal del prototipo (master y slave).</em>
+</p>
+
+## Contenido
+
+- [Motivación](#motivación)
+- [Objetivos](#objetivos)
+- [Estructura del repositorio](#estructura-del-repositorio)
+- [Arquitectura](#arquitectura)
+- [Conexiones](#conexiones)
+- [Carcasa](#carcasa)
+- [Software](#software)
+- [Banco de pruebas](#banco-de-pruebas)
+- [Sistema de trackeo con marcadores ArUco](#sistema-de-trackeo-con-marcadores-aruco)
+- [Resultados](#resultados)
+- [Pruebas adicionales](#pruebas-adicionales)
+- [Limitaciones](#limitaciones)
+- [Trabajo a futuro](#trabajo-a-futuro)
+- [Póster académico](#póster-académico)
+- [Referencias](#referencias)
+- [Autores](#autores)
 
 ## Motivación
 
-Este proyecto parte de un trabajo anterior (Imbert et al., en prensa), en el cual se utilizaron sensores ultrasónicos en lugar de un radar PCR. En esa investigación se encontraron limitaciones en la precisión y en el rango de funcionamiento del ultrasonido. Motivados por este problema, decidimos implementar un radar de pulso coherente en su lugar, para evaluar si esta tecnología puede ser una mejor alternativa.
+Este proyecto parte de un trabajo anterior (Imbert et al., en prensa), en el que se utilizaron sensores ultrasónicos en lugar de un radar PCR. En esa investigación se encontraron limitaciones en la precisión y en el rango de funcionamiento del ultrasonido. Por ese motivo decidimos implementar un radar de pulso coherente y evaluar si esta tecnología puede ser una mejor alternativa.
 
-Para el desarrollo del prototipo partimos de la base ya establecida en el prototipo de ultrasonido (Imbert y Ferreira, 2025; Imbert et al., en prensa).
+Para el desarrollo partimos de la base ya establecida en el prototipo de ultrasonido (Imbert y Ferreira, 2025; Imbert et al., en prensa).
 
 ## Objetivos
 
 - Desarrollar un dispositivo capaz de medir orientación y distancia.
 - Comparar el rendimiento del PCR con el del ultrasonido.
-- Evaluar el rendimiento del PCR para la medición de distancia en movimiento.
+- Evaluar el rendimiento del PCR para medir distancia en movimiento.
+
+## Estructura del repositorio
+
+| Carpeta | Contenido |
+|---|---|
+| [`src/`](src/) | Código del prototipo: *master*, *slave*, interfaz gráfica y control remoto |
+| [`tests/`](tests/) | Pruebas, mediciones y código del péndulo |
+| [`analisis/`](analisis/) | Procesamiento de los videos con marcadores ArUco y comparación entre sensores |
+| [`docs/img/`](docs/img/) | Imágenes y gráficos |
 
 ## Arquitectura
 
+La captura de movimiento se realiza con dos dispositivos:
+
+| Dispositivo | Placa | Sensores y componentes |
+|---|---|---|
+| *Master* | Raspberry Pi Zero W | Radar XM125 e IMU BNO08x |
+| *Slave* | Raspberry Pi Pico W | Reflector e IMU BNO08x |
+
 <p align="center">
   <img src="docs/img/Esquema_de_funcionamiento.png" alt="Esquema del funcionamiento principal del prototipo" width="600">
+  <br>
+  <em>Figura 2. Esquema del funcionamiento principal del prototipo.</em>
 </p>
-
-*Figura 1. Esquema del funcionamiento principal del prototipo.*
-
-Decidimos realizar la captura de movimiento mediante dos dispositivos: un *master* (radar + IMU BNO08x) y un *slave* (reflector + IMU BNO08x). Seleccionamos una Raspberry Pi Zero W como CPU principal (contenida en el *master*) y una Raspberry Pi Pico W para el *slave*.
-
-<!-- VERIFICAR: más abajo el texto original decía "Raspberry Pi Zero 2 W". Unifiqué en "Zero W", que es lo que dice el póster. Si la placa real es la Zero 2 W, cambiarlo en los dos lugares. -->
 
 El *master* lee su IMU y el radar a 20 Hz. El *slave* lee su propia IMU y envía los datos por TCP, a través de una red Wi-Fi generada por el *master*.
 
 ## Conexiones
 
-Una vez decidida la estructura principal, elegimos los protocolos a utilizar para cada dispositivo. Luego de una exploración exhaustiva, decidimos conectar las IMU mediante I2C y el módulo Acconeer XM125 mediante UART: al utilizar protocolos distintos, nos aseguramos de aislar los sistemas de comunicación de cada componente. Con los protocolos definidos, realizamos un esquemático y lo probamos.
+Una vez definida la estructura principal, elegimos los protocolos de cada dispositivo. Luego de evaluar distintas opciones, conectamos las IMU mediante I2C y el módulo Acconeer XM125 mediante UART. Al usar protocolos distintos, la comunicación de cada componente queda aislada de la del otro. Con los protocolos definidos, realizamos un esquemático y lo probamos.
 
 <p align="center">
   <img src="docs/img/Esquemático.jpg" alt="Esquemático de conexión entre el XM125 y la Raspberry Pi" width="600">
+  <br>
+  <em>Figura 3. Esquemático de conexión del XM125 con la Raspberry Pi.</em>
 </p>
 
-*Figura 2. Esquemático de conexión del XM125 con la Raspberry Pi Zero W.*
+Esta conexión no nos resultó nada trivial, ya que el radar se debe alimentar con 1,8 V y 3,3 V. Además, para obtener todos los datos que capta el radar es necesario utilizar CTS (*Clear to Send*) y RTS (*Request to Send*), las señales clásicas de control de flujo por hardware para UART.
 
-El esquemático muestra la conexión del XM125 con la Raspberry Pi Zero W, que no nos resultó nada trivial, ya que es necesario alimentar el radar con 1,8 V y 3,3 V. Además, si se desea imprimir todos los datos que el radar está captando, es necesario utilizar CTS (*Clear to Send*) y RTS (*Request to Send*), que son las señales clásicas de control de flujo por hardware para UART.
-
-También fue necesario agregar reguladores de voltaje: uno para alimentar la Raspberry Pi con 5 V desde la batería de 1000 mAh, y otro para alimentar el radar con 1,8 V desde los 5 V de la Raspberry Pi.
+También fue necesario agregar dos reguladores de voltaje: uno para alimentar la Raspberry Pi con 5 V desde la batería de 1000 mAh y otro para alimentar el radar con 1,8 V desde los 5 V de la Raspberry Pi.
 
 ## Carcasa
 
-Diseñamos y probamos distintas carcasas para contener toda la electrónica descripta en la sección anterior.
-
-<p align="center">
-  <img src="docs/img/Prototipo_master_slave.jpeg" alt="Vista frontal de la carcasa del prototipo (master y slave)" width="450">
-</p>
-
-*Figura 3. Vista frontal de la carcasa del prototipo (master y slave).*
+Diseñamos y probamos distintas carcasas para contener toda la electrónica descripta en la sección anterior. La versión actual se muestra en la Figura 1.
 
 <p align="center">
   <img src="docs/img/Prototipo_master_electronica.png" alt="Vista interior de la carcasa del master, con la electrónica" width="450">
+  <br>
+  <em>Figura 4. Interior de la carcasa del master, con la electrónica.</em>
 </p>
-
-*Figura 4. Interior de la carcasa del master, con la electrónica.*
 
 ## Software
 
-- `src/`: código utilizado en el prototipo.
-- `tests/`: pruebas.
+El *master* y el *slave* se comunican por Wi-Fi mediante TCP. El *slave* envía toda la información a un puerto específico del *master*, que luego la almacena. El *master* utiliza Raspberry Pi OS Lite (64-bit).
 
-Elegimos realizar la comunicación entre los dispositivos (*master* y *slave*) mediante Wi-Fi, usando TCP. El *slave* envía toda la información a un puerto específico del *master*, que luego la almacena.
+Debido a la complejidad del radar, decidimos utilizar Acconeer Exploration Tool, que nos permite controlarlo de una forma más sencilla.
 
-Creamos una interfaz gráfica para extraer todos los datos y controlar el inicio y la detención de la medida desde un dispositivo externo. Esta herramienta nos permitió evaluar el rendimiento del prototipo rápidamente.
+También creamos una interfaz gráfica para extraer los datos y controlar el inicio y la detención de la medida desde un dispositivo externo. Esta herramienta nos permitió evaluar rápidamente el rendimiento del prototipo.
 
 <p align="center">
   <img src="docs/img/Interfaz_Grafica.png" alt="Interfaz gráfica de control" width="600">
+  <br>
+  <em>Figura 5. Interfaz gráfica de control.</em>
 </p>
 
-*Figura 5. Interfaz gráfica de control.*
+### Uso
 
-Debido a la complejidad del radar, para este programa decidimos utilizar la herramienta Acconeer Exploration Tool, que nos permite controlarlo de una forma más sencilla.
+Con `master.py` en ejecución en la Raspberry Pi, la medida se puede controlar desde la interfaz gráfica:
 
-En cuanto al sistema operativo del *master*, optamos por Raspberry Pi OS Lite (64-bit).
+```bash
+pip install numpy PyQt5 pyqtgraph
+python src/interfaz_pc.py
+```
+
+O desde la terminal, reemplazando `<IP>` por la dirección del *master*:
+
+```bash
+python src/controlar.py on --host <IP>       # calibra el radar y comienza a medir
+python src/controlar.py status --host <IP>   # muestra el estado actual
+python src/controlar.py off --host <IP>      # detiene la medida y descarga el CSV
+```
+
+La red y la dirección del *master* se configuran para el *slave* en [`src/rpi_slave/config.py`](src/rpi_slave/config.py).
 
 ## Banco de pruebas
 
-Para realizar distintas pruebas de manera repetitiva y poder comparar resultados, diseñamos un péndulo motorizado. Mediante un motor paso a paso de alto torque, el péndulo mueve una estructura rígida que simula una tibia, con un movimiento angular de ±36°. Para esta investigación solo intentamos simular un movimiento sinusoidal con una frecuencia de 2 a 3 Hz.
-
-<!-- VERIFICAR: en los gráficos del póster se ven unas 9 oscilaciones en 20 s (cerca de 0,45 Hz). Confirmar si "2 a 3 Hz" es una frecuencia o si en realidad es un período de 2 a 3 s. -->
+Para repetir las pruebas en las mismas condiciones y poder comparar los resultados, diseñamos un péndulo motorizado. Un motor paso a paso de alto torque mueve una estructura rígida que simula una tibia, con un movimiento angular de ±36°. En esta investigación solo intentamos simular un movimiento sinusoidal con una frecuencia de 2 a 3 Hz.
 
 <p align="center">
   <img src="docs/img/Pendulo-Motorizado.gif" alt="Péndulo motorizado en movimiento" width="400">
+  <br>
+  <em>Figura 6. Péndulo motorizado en funcionamiento.</em>
 </p>
 
-*Figura 6. Péndulo motorizado en funcionamiento.*
+Incorporamos un reflector de aluminio en forma de arco como superficie de reflexión para el radar. Junto con las mediciones de distancia del radar PCR y del sensor de ultrasonido, registramos el movimiento del péndulo con cámaras y marcadores ArUco (Figura 7).
 
-Incorporamos un reflector de aluminio en forma de arco para proporcionar una superficie de reflexión al radar. Registramos las mediciones de distancia del radar PCR y del sensor de ultrasonido y, de forma sincrónica, utilizamos un sistema de marcadores ArUco y cámaras para registrar el movimiento del péndulo, (como se explica en la session ### Sistema de trackeo con marcadores ArUcos).
-
-## Pruebas y trabajo adicional
-
-### Consumo
-
-Entre las pruebas que realizamos para caracterizar el rendimiento del prototipo están las de consumo. Debido a múltiples problemas con la batería, decidimos medir el consumo utilizando el hardware Otii.
-
-<p align="center">
-  <img src="docs/img/Caraterizacion_de_consumo_con_OTII.png" alt="Cálculo del consumo máximo del prototipo" width="600">
-</p>
-
-*Figura 7. Cálculo del consumo máximo del prototipo (master).*
-
-Con estas mediciones llegamos a un cálculo aproximado de 3 días de duración de la batería. Sin embargo, debido al estado real de la batería, no logramos comprobar si esta predicción se cumple en la práctica.
-
-### Geometría de los reflectores
-
-Por las características del radar y del experimento propuesto (péndulo motorizado), surgió la duda de si los resultados de la medida de distancia cambiarían al reemplazar la placa plana de aluminio por otra geometría y otro material. Probamos distintas geometrías y materiales con el objetivo de encontrar alguna que mejorara los resultados del experimento. Nos ayudamos de la impresión 3D y de cinta de aluminio para experimentar con formas más complejas.
-
-<p align="center">
-  <img src="docs/img/prueba_de_geometria_de_reflectores.png" alt="Diseño de reflectores de prueba" width="600">
-</p>
-
-*Figura 8. Diseño (en Fusion 360) de la geometría de los reflectores.*
-
-
-### Sistema de trackeo con marcadores ArUcos
+## Sistema de trackeo con marcadores ArUco
 
 <p align="center">
   <img src="docs/img/Setup_de_toma_de_datos.png" alt="Setup de toma de datos" width="600">
+  <br>
+  <em>Figura 7. Setup de toma de datos, con los marcadores ArUco en ambos dispositivos.</em>
 </p>
 
-Para la caracterizacion y comparacion de los dispositivos se opto por utiliar un sistema de 2 camaras (OBSBOT Meet SE (1080p/100FPS)) y ArUcos. En conjunto dse utilizo OBS con el plugiun (Source Record 0.5.0) para descargar todo el contenido al mismo tiempo de forma individual, devido a las limitantes de CPU observadas se gravao a 80FPS 1080p. Luego es procesado 
+Para caracterizar y comparar los dispositivos utilizamos marcadores ArUco y dos cámaras OBSBOT Meet SE (1080p a 100 FPS). Las grabamos en paralelo, cada una en su propio archivo, con OBS y el plugin Source Record 0.5.0. Debido a las limitantes de CPU que observamos, grabamos en 1080p a 80 FPS.
+
+Procesamos los videos con scripts de Python y OpenCV. Primero detectamos los marcadores en cada cuadro de los dos videos. Con las posiciones de sus esquinas ajustamos un modelo de cuerpo rígido que gira alrededor de un eje fijo, usando ambas cámaras en conjunto, y obtuvimos el ángulo del péndulo en cada cuadro. El tamaño conocido de los marcadores nos permitió expresar las distancias en milímetros.
+
+<p align="center">
+  <img src="analisis/datos_001_analysis/overlay.jpg" alt="Marcadores ArUco detectados por las dos cámaras" width="700">
+  <br>
+  <em>Figura 8. Marcadores detectados (verde), marcador del péndulo según el modelo (rojo) y su trayectoria (amarillo).</em>
+</p>
+
+Estimamos el desfase entre las cámaras comparando el ángulo medido por cada una, y el desfase con cada sensor comparando el movimiento visto en video con los datos de su IMU. En el caso del radar, además, restamos el perfil estático de la señal, la filtramos y seguimos el eco del reflector por continuidad entre mediciones.
+
+Por último, ajustamos un modelo geométrico de la distancia entre los dos dispositivos a las lecturas de cada sensor y calculamos el residuo. El orden de ejecución de los scripts se detalla en [`analisis/README.md`](analisis/README.md).
 
 ## Resultados
 
-<!-- PENDIENTE: agregar los dos gráficos de distancia en función del tiempo (ultrasonido y radar PCR), por ejemplo en docs/img/, con sus pies de figura (serían las Figuras 9 y 10). -->
+| Radar PCR (A121) | Ultrasonido |
+|:---:|:---:|
+| <img src="docs/img/1_radar_uwb_distancia_vs_tiempo_2.png" alt="Distancia en función del tiempo medida con el radar PCR" width="420"> | <img src="docs/img/1_ultrasonido_distancia_vs_tiempo_2.png" alt="Distancia en función del tiempo medida con el ultrasonido" width="420"> |
+
+<p align="center">
+  <em>Figura 9. Distancia en función del tiempo medida por cada sensor y modelo geométrico ajustado.</em>
+</p>
 
 | Sensor | Error RMS | Mediana del error absoluto |
-|---|---|---|
-| Radar PCR (A121) | 3,84 mm | 1,82 mm |
+|---|:---:|:---:|
+| Radar PCR (A121), señal procesada | 3,84 mm | 1,82 mm |
 | Ultrasonido | 3,29 mm | 1,89 mm |
 
-Estos valores corresponden al error respecto al ajuste geométrico utilizado en el análisis y no representan una medición de exactitud absoluta respecto a una verdad terreno.
+Estos valores corresponden al error respecto del ajuste geométrico utilizado en el análisis y no representan una medición de exactitud absoluta respecto de una referencia externa.
 
-El radar midió un rango de distancias menor que el ultrasonido. Esto es consistente con la atenuación de la señal fuera del haz principal del sensor (HPBW de 53°–65°), que el péndulo supera en sus extremos (±36°) (Acconeer AB, 2025, p. 2).
+El radar midió un rango de distancias menor que el ultrasonido. Esto es consistente con la atenuación de la señal fuera del haz principal del sensor (HPBW de 53° a 65°), que el péndulo supera en sus extremos (±36°) (Acconeer AB, 2025, p. 2).
 
-A partir de los datos extraídos (`tests/`), se puede deducir que logramos crear un sistema de captura de distancia y aceleración.
+Los datos obtenidos muestran que logramos crear un sistema de captura de distancia y aceleración. Las mediciones están disponibles en [`tests/`](tests/).
+
+## Pruebas adicionales
+
+### Consumo
+
+Debido a múltiples problemas con la batería, decidimos medir el consumo del prototipo con el hardware Otii.
+
+<p align="center">
+  <img src="docs/img/Caraterizacion_de_consumo_con_OTII.png" alt="Cálculo del consumo máximo del prototipo" width="600">
+  <br>
+  <em>Figura 10. Cálculo del consumo máximo del prototipo (master).</em>
+</p>
+
+A partir de estas mediciones calculamos una duración aproximada de 3 días. Sin embargo, por el estado real de la batería, no logramos comprobar si esta predicción se cumple en la práctica.
+
+### Geometría de los reflectores
+
+Por las características del radar y del experimento, surgió la duda de si la medida de distancia cambiaría al reemplazar la placa plana de aluminio por otra geometría u otro material. Probamos distintas combinaciones con el objetivo de encontrar alguna que mejorara los resultados, y utilizamos impresión 3D y cinta de aluminio para experimentar con formas más complejas.
+
+<p align="center">
+  <img src="docs/img/prueba_de_geometria_de_reflectores.png" alt="Diseño de reflectores de prueba" width="600">
+  <br>
+  <em>Figura 11. Diseño de los reflectores de prueba en Fusion 360.</em>
+</p>
 
 ## Limitaciones
 
@@ -147,11 +209,23 @@ A partir de los datos extraídos (`tests/`), se puede deducir que logramos crear
 - Esta metodología solo representa las condiciones dinámicas de un péndulo motorizado.
 - En los ángulos extremos del recorrido, el reflector queda fuera del haz principal del radar.
 
-## Trabajos a futuro
+## Trabajo a futuro
 
 - Desarrollar una geometría de reflector mediante simulación electromagnética.
 - Cambiar la batería y comprobar su duración real.
 - Realizar pruebas en marcha real.
+
+## Póster académico
+
+El siguiente póster resume el desarrollo del prototipo y los resultados obtenidos.
+
+<p align="center">
+  <a href="docs/img/Poster_academico.jpg">
+    <img src="docs/img/Poster_academico.jpg" alt="Póster académico del prototipo de captura de movimiento mediante IMU y radar de pulso coherente" width="600">
+  </a>
+  <br>
+  <em>Figura 12. Póster académico del proyecto.</em>
+</p>
 
 ## Referencias
 
@@ -163,7 +237,5 @@ Imbert, N., Ferreira, M., Moreira, B., Martinez, M. P., Iturralde, P., y Miguez,
 
 ## Autores
 
-- Bruno Moreira — [@BruniliomUY](https://github.com/BruniliomUY)
-- María Pilar Martínez — [@mp1710](https://github.com/mp1710)
-
-<!-- PENDIENTE: agregar licencia (archivo LICENSE) y enlace al póster en PDF. -->
+- Bruno Moreira ([@BruniliomUY](https://github.com/BruniliomUY))
+- María Pilar Martínez ([@mp1710](https://github.com/mp1710))
